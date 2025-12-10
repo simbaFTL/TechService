@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>TehService</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/apple.css') }}">
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>TehService — Учет заявок</h1>
+        <nav>
+            <a class="btn" href="{{ url_for('new_client') }}">Новый клиент</a>
+            <a class="btn" href="{{ url_for('new_order') }}">Новый заказ</a>
+        </nav>
+    </header>
+
+    <section>
+        <h2>Клиенты</h2>
+        <ul class="clients">
+            {% for c in clients %}
+                <li>
+                    <strong>{{ c.name }}</strong>
+                    <span>{{ c.phone }}</span>
+                </li>
+            {% endfor %}
+        </ul>
+    </section>
+
+    <section>
+        <h2>Заказы</h2>
+        <table class="styled-table">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Клиент</th>
+                <th>Адрес</th>
+                <th>Услуга</th>
+                <th>Исполнитель</th>
+                <th>Дата</th>
+                <th>Статус</th>
+                <th>Стоимость</th>
+                <th>Действие</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for o in orders %}
+                <tr>
+                    <td>{{ o.id }}</td>
+                    <td>{{ o.client.name }}</td>
+                    <td>{{ o.object.address }}</td>
+                    <td>{{ o.service.name }}</td>
+                    <td>{{ o.employee.full_name if o.employee else '-' }}</td>
+                    <td>{{ o.order_date }}</td>
+                    <td>{{ o.status }}</td>
+                    <td>{{ o.cost }} ₽</td>
+                    <td>
+                        <button class="invoice-btn" data-order="{{ o.id }}">Создать счёт</button>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</div>
+
+<div id="invoice-modal" class="modal hidden">
+    <div class="modal-content">
+        <h2>Счёт создан</h2>
+        <p id="invoice-info">Номер счёта: ...</p>
+
+        <div class="modal-actions">
+            <a id="invoice-view" class="btn" href="#">Просмотр</a>
+            <a id="invoice-download" class="btn secondary" href="#">Скачать PDF</a>
+            <button id="modal-close" class="btn danger">Закрыть</button>
+        </div>
+    </div>
+</div>
+
+
+<script>
+document.querySelectorAll(".invoice-btn").forEach(btn => {
+    btn.addEventListener("click", async () => {
+        const orderId = btn.dataset.order;
+
+        const response = await fetch(`/invoice/create/${orderId}`, {
+            method: "POST"
+        });
+        const data = await response.json();
+
+        // Заполняем модалку
+        document.getElementById("invoice-info").textContent = `Номер счёта: ${data.id}`;
+        document.getElementById("invoice-view").href = `/invoice/${data.id}`;
+        document.getElementById("invoice-download").href = `/invoice/${data.id}/pdf`;
+
+        // Показываем модалку
+        document.getElementById("invoice-modal").classList.remove("hidden");
+    });
+});
+
+// Закрытие модалки
+document.getElementById("modal-close").addEventListener("click", () => {
+    document.getElementById("invoice-modal").classList.add("hidden");
+});
+</script>
+</body>
+</html>
